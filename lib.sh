@@ -64,16 +64,6 @@ prepare_build()
 	tar -xvf "$TARGET.tarball" --strip-components=1 -C "$TARGET"
 }
 
-install_package()
-{
-	cd "$TARGET" || exit 1
-	if ! DESTDIR="$DESTDIR" make install; then
-		printf "install_package: ERROR: failed to install '%s'\n" "$PACKAGE_NAME"
-		reset_logs
-		exit 1
-	fi
-}
-
 strip_package()
 {
 	: "${DESTDIR:?strip_package: DESTDIR not set}"
@@ -90,4 +80,16 @@ strip_package()
 				;;
 		esac || printf "strip_package: ERROR: failed to strip '%s'\n" "$file" >&2
 	done
+}
+
+install_package()
+{
+	cd "$TARGET" || exit 1
+	if ! DESTDIR="$DESTDIR" make install; then
+		printf "install_package: ERROR: failed to install '%s'\n" "$PACKAGE_NAME"
+		reset_logs
+		exit 1
+	fi
+
+	strip_package
 }
