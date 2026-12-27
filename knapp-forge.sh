@@ -69,19 +69,21 @@ install_package() # {{{
 
 	# Temporary directory
 
-	tmp_dir="$(mktemp -d)"
+	tmp_dir="$(mktemp -d)" || exit 1
 	cd "$tmp_dir" || exit 1
 
 	if ! DESTDIR="$(mktemp -d "$tmp_dir"/destdir.XXXXXX)"; then
 		printf "knapp-forge: ERROR: failed to create DESTDIR for '%s'\n" "$1"
+		exit 1
 	fi
 	export DESTDIR
 
 	# Parameters
 
 	OVERWRITE="${2:-0}"
-
+	
 	# Fetching
+	
 	if ! sh "$DATABASE/$1/build.sh" fetch_sources; then
 		printf "knapp-forge: ERROR: fetch_sources for '%s' failed!\n" "$1"
 		rm -rf "$tmp_dir"
@@ -89,6 +91,7 @@ install_package() # {{{
 	fi
 
 	# Prepare
+	
 	if ! sh "$DATABASE/$1/build.sh" prepare_build; then
 		printf "knapp-forge: ERROR: prepare_build for '%s' failed!\n" "$1"
 		rm -rf "$tmp_dir"
@@ -114,9 +117,9 @@ install_package() # {{{
 	# Installing on the filesystem
 
 	if [ "$OVERWRITE" -eq 0 ]; then
-		rsync -rlK --ignore-existing "$DESTDIR"/ /
+		rsync -rlK --ignore-existing "$DESTDIR"/ / || exit 1
 	else
-		rsync -rlK "$DESTDIR"/ /
+		rsync -rlK "$DESTDIR"/ / || exit 1
 	fi
 
 	# Manifest
