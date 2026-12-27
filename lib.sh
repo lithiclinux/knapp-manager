@@ -30,6 +30,13 @@ check_root() # {{{
 
 # knapp-packages
 
+set_package_vars()
+{
+	: "${PACKAGE_NAME:?set_package_vars: info.sh not sourced}"
+	BUILD_LOGS="/var/cache/knapp/installed/$PACKAGE_NAME"
+	TARGET="${PACKAGE_NAME##*/}"
+}
+
 reset_logs()
 {
 	: > "$BUILD_LOGS/build_attributes"
@@ -65,4 +72,22 @@ install_package()
 		reset_logs
 		exit 1
 	fi
+}
+
+strip_package()
+{
+	: "${DESTDIR:?strip_package: DESTDIR not set}"
+
+	find "$DESTDIR" -type f | while IFS= read -r file; do
+		case "$file" in
+			*.a|*.o|*.ko)
+				strip --strip-debug "$file"
+				;;
+			*)
+				if readelf -h "$file" >/dev/null 2>&1; then
+					strip --strip-unneeded "$file"
+				fi
+				;;
+		esac || printf "strip_package: ERROR: failed to strip '%s'\n" "$file" >&2
+	done
 }
