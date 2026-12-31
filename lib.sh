@@ -82,10 +82,27 @@ strip_package()
 	done
 }
 
+run_install()
+{
+	if [ -d "$TARGET/build/meson-private" ]; then
+		DESTDIR="$DESTDIR" meson install -C "$TARGET/build" --no-rebuild
+	elif [ -f "$TARGET/build/build.ninja" ]; then
+		DESTDIR="$DESTDIR" ninja -C "$TARGET/build" install
+	elif [ -f "$TARGET/build/CMakeCache.txt" ]; then
+		DESTDIR="$DESTDIR" make -C "$TARGET/build" install
+	elif [ -f "$TARGET/Makefile" ]; then
+		DESTDIR="$DESTDIR" make -C "$TARGET" install
+	else
+		printf "run_install: ERROR: no supported build system found in '%s'\n" "$TARGET" >&2
+		return 1
+	fi
+}
+
 install_package()
 {
-	cd "$TARGET" || exit 1
-	if ! DESTDIR="$DESTDIR" make install; then
+	: "${DESTDIR:?install_package: DESTDIR not set}"
+
+	if ! run_install; then
 		printf "install_package: ERROR: failed to install '%s'\n" "$PACKAGE_NAME"
 		reset_logs
 		exit 1
