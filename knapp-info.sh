@@ -43,7 +43,9 @@ BOLD=$(printf '\033[1m')
 
 RED=$(printf '\033[31m')
 GREEN=$(printf '\033[32m')
+MAGENTA=$(printf '\033[95m')
 
+YELLOW=$(printf '\033[33m')
 CYAN=$(printf '\033[36m')
 
 RESET=$(printf '\033[0m')
@@ -100,6 +102,15 @@ main() # {{{
 			printf '	%senabled%s: none\n' "$GREEN" "$RESET"
 		fi
 
+		printf 'dependencies:\n'
+		while read -r dependency reason; do
+			case "$reason" in
+				build-only*)   color=$YELLOW ;;
+				runtime-only*) color=$CYAN ;;
+				*)             color=$MAGENTA ;;
+			esac
+			printf '    %-27s %s%s%s\n' "$dependency" "$color" "$reason" "$RESET"
+		done < "$DATABASE/$package/depends"
 	done
 
 } # }}}
